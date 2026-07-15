@@ -12,4 +12,4 @@
 python learning_webpage\server.py
 ```
 
-브라우저에서 `http://127.0.0.1:8000`을 열면 `src/` 코드 뷰어, hover 개념 설명, 과제 구현 전/후 diff를 확인할 수 있습니다.
+powershell/terminal에 위 명령어를 입력하고 브라우저에서 `http://127.0.0.1:8000`을 열면 `src/` 코드 뷰어, hover 개념 설명, 과제 구현 전/후 diff를 확인할 수 있습니다.

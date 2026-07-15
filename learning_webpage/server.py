@@ -24,7 +24,7 @@ SNAPSHOT_BEFORE = os.path.join(DATA_DIR, "snapshots", "before")
 SNAPSHOT_AFTER = os.path.join(DATA_DIR, "snapshots", "after")
 
 # 코드 뷰어 트리에서 제외할 디렉토리/파일 이름
-EXCLUDED_NAMES = {".git", "__pycache__", "node_modules", "vendor", ".DS_Store", ".agents", ".claude"}
+EXCLUDED_NAMES = {".git", "__pycache__", "node_modules", "vendor", ".DS_Store", ".agents", ".claude", "docs"}
 
 LANGUAGE_BY_EXT = {
     ".py": "python",

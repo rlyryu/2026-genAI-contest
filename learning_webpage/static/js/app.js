@@ -3,12 +3,13 @@
 
   /** ---------- 전역 상태 ---------- */
   const state = {
-    conceptMapping: null,   // /data/concept_mapping.json 내용
+    conceptMapping: null,   // data/concept_mapping.json 내용
     currentFilePath: null,  // 현재 코드 뷰어에 열린 파일의 상대 경로
     pinnedLine: null,       // 클릭으로 고정된 줄 번호 (없으면 null)
     diffLoaded: false,
     diffText: "",
     diffUi: null,
+    staticFiles: null,      // GitHub Pages 등 정적 호스팅에서 사용하는 파일 내용 번들 캐시
   };
 
   const HLJS_LANG_MAP = { python: "python", json: "json", markdown: "markdown" };
@@ -38,6 +39,42 @@
     return res.json();
   }
 
+  /**
+   * 데이터 접근 계층: server.py를 통해 로컬에서 실행 중이면 동적 API(api/...)를
+   * 사용하고, GitHub Pages처럼 서버가 없는 정적 호스팅에서는 api/* 요청이
+   * 404가 되므로 build_static.py가 미리 구워둔 data/static/*.json으로 자동
+   * 전환합니다. 두 모드 모두 이 함수들만 거쳐가므로 나머지 코드는 실행 환경을
+   * 신경 쓸 필요가 없습니다.
+   */
+  async function loadTreeData() {
+    try {
+      return await fetchJson("api/tree");
+    } catch (err) {
+      return fetchJson("data/static/tree.json");
+    }
+  }
+
+  async function loadFileData(path) {
+    try {
+      return await fetchJson(`api/file?path=${encodeURIComponent(path)}`);
+    } catch (err) {
+      if (!state.staticFiles) {
+        state.staticFiles = await fetchJson("data/static/files.json");
+      }
+      const entry = state.staticFiles[path];
+      if (!entry) throw new Error(`파일을 찾을 수 없습니다: ${path}`);
+      return { path, language: entry.language, content: entry.content };
+    }
+  }
+
+  async function loadDiffData() {
+    try {
+      return await fetchJson("api/diff");
+    } catch (err) {
+      return fetchJson("data/static/diff.json");
+    }
+  }
+
   /** ---------- 탭 전환 ---------- */
   function setupTabs() {
     const buttons = document.querySelectorAll(".tab-btn");
@@ -64,7 +101,7 @@
       const root = document.documentElement;
       const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
-      hljsLink.setAttribute("href", `/static/vendor/hljs-github${next === "dark" ? "-dark" : ""}.min.css`);
+      hljsLink.setAttribute("href", `static/vendor/hljs-github${next === "dark" ? "-dark" : ""}.min.css`);
       btn.textContent = next === "dark" ? "🌙" : "☀️";
     });
   }
@@ -101,7 +138,7 @@
   async function loadTree() {
     const container = document.getElementById("file-tree");
     try {
-      const data = await fetchJson("/api/tree");
+      const data = await loadTreeData();
       document.getElementById("project-root-label").textContent = data.root;
       container.innerHTML = "";
       container.appendChild(renderTree(data.entries, container));
@@ -158,7 +195,7 @@
     document.getElementById("current-file-path").textContent = "불러오는 중...";
 
     try {
-      const data = await fetchJson(`/api/file?path=${encodeURIComponent(path)}`);
+      const data = await loadFileData(path);
       state.currentFilePath = data.path;
       state.pinnedLine = null;
       renderConceptPlaceholder();
@@ -260,7 +297,7 @@
   async function loadDiff() {
     const summaryEl = document.getElementById("diff-summary");
     try {
-      const data = await fetchJson("/api/diff");
+      const data = await loadDiffData();
       state.diffText = data.diffText;
       state.diffLoaded = true;
 
@@ -312,7 +349,7 @@
     setupDiffControls();
 
     try {
-      state.conceptMapping = await fetchJson("/data/concept_mapping.json");
+      state.conceptMapping = await fetchJson("data/concept_mapping.json");
     } catch (err) {
       console.error("개념 매핑 데이터를 불러오지 못했습니다.", err);
       state.conceptMapping = { concepts: {}, fileAnnotations: {} };
