@@ -42,7 +42,7 @@ def prepare_order(selected_items):
     """선택된 메뉴들을 실제 Product 객체로 만들어 준비하는 함수"""
     products = []
     for item in selected_items:
-        product = Product(item.name, item.price)
+        product = Product(item.name, item.price, item.image_path)
         product.prepare()
         products.append(product)
     return products

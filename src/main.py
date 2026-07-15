@@ -25,6 +25,8 @@ def main():
     print("===== 주문하신 상품이 모두 준비되었습니다 =====")
     for product in products:
         print(product)
+        # 4. 상품 이미지가 있으면 별도 창으로 출력
+        product.show_image()
 
 
 if __name__ == "__main__":
